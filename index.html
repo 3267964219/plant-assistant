@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    东莞松山湖校园植物实习助手
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#10b981',
+                        secondary: '#059669',
+                        accent: '#f59e0b',
+                        danger: '#ef4444',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-hover {
+                transition: all 0.3s ease;
+            }
+            .card-hover:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 顶部导航 -->
+    <header class="bg-gradient-to-r from-primary to-secondary text-white sticky top-0 z-40 shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-leaf text-2xl"></i>
+                    <div>
+                        <h1 class="text-xl md:text-2xl font-bold">东莞松山湖校园植物实习助手</h1>
+                        <p class="text-xs md:text-sm text-green-100">华南地区校园植物识别 · 中药药用教学</p>
+                    </div>
+                </div>
+                <button id="showFavorites" class="flex items-center space-x-1 bg-white/20 hover:bg-white/30 px-3 py-2 rounded-lg transition">
+                    <i class="fas fa-bookmark"></i>
+                    <span class="hidden sm:inline">收藏</span>
+                    <span id="favCount" class="bg-white text-primary text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 使用说明 -->
+    <div class="bg-white border-b">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex items-start space-x-2 text-sm text-gray-600">
+                <i class="fas fa-info-circle text-primary mt-0.5"></i>
+                <p>
+                    <strong>使用说明：</strong>
+                    点击植物卡片查看详情，支持按<strong>中文名/拉丁名/科属/特征</strong>搜索，可按<strong>生活型</strong>和<strong>药用功效</strong>筛选。
+                    <span class="text-danger font-semibold">红色"有毒"标识请注意安全！</span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 搜索和筛选区域 -->
+    <div class="bg-white shadow-sm sticky top-[88px] md:top-[84px] z-30">
+        <div class="container mx-auto px-4 py-4">
+            <!-- 搜索框 -->
+            <div class="relative mb-4">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="搜索植物名称、科属、特征、功效..." 
+                    class="w-full pl-10 pr-12 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition"
+                >
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                <button id="clearSearch" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1 hidden">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- 筛选器 -->
+            <div class="space-y-3">
+                <!-- 生活型筛选 -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-medium text-gray-700 w-16 shrink-0">生活型:</span>
+                    <div class="flex flex-wrap gap-2" id="lifeTypeFilters">
+                        <button data-type="乔木" class="filter-btn life-filter px-3 py-1.5 text-sm rounded-full border border-gray-200 hover:border-primary hover:text-primary transition">乔木</button>
+                        <button data-type="灌木" class="filter-btn life-filter px-3 py-1.5 text-sm rounded-full border border-gray-200 hover:border-primary hover:text-primary transition">灌木</button>
+                        <button data-type="草本" class="filter-btn life-filter px-3 py-1.5 text-sm rounded-full border border-gray-200 hover:border-primary hover:text-primary transition">草本</button>
+                        <button data-type="藤本" class="filter-btn life-filter px-3 py-1.5 text-sm rounded-full border border-gray-200 hover:border-primary hover:text-primary transition">藤本</button>
+                        <button data-type="蕨类" class="filter-btn life-filter px-3 py-1.5 text-sm rounded-full border border-gray-200 hover:border-primary hover:text-primary transition">蕨类</button>
+                        <button data-type="棕榈" class="filter-btn life-filter px-3 py-1.5 text-sm rounded-full border border-gray-200 hover:border-primary hover:text-primary transition">棕榈</button>
+                        <button data-type="裸子植物" class="filter-btn life-filter px-3 py-1.5 text-sm rounded-full border border-gray-200 hover:border-primary hover:text-primary transition">裸子植物</button>
+                    </div>
+                </div>
+
+                <!-- 功效筛选 -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-medium text-gray-700 w-16 shrink-0">功效:</span>
+                    <div class="flex flex-wrap gap-2" id="effectFilters">
+                        <button data-effect="清热解毒" class="filter-btn effect-filter px-3 py-1.5 text-sm rounded-full border border-gray-200 hover:border-accent hover:text-accent transition">清热解毒</button>
+                        <button data-effect="活血化瘀" class="filter-btn effect-filter px-3 py-1.5 text-sm rounded-full border border-gray-200 hover:border-accent hover:text-accent transition">活血化瘀</button>
+                        <button data-effect="祛风除湿" class="filter-btn effect-filter px-3 py-1.5 text-sm rounded-full border border-gray-200 hover:border-accent hover:text-accent transition">祛风除湿</button>
+                        <button data-effect="止血收敛" class="filter-btn effect-filter px-3 py-1.5 text-sm rounded-full border border-gray-200 hover:border-accent hover:text-accent transition">止血收敛</button>
+                        <button data-effect="利湿通淋" class="filter-btn effect-filter px-3 py-1.5 text-sm rounded-full border border-gray-200 hover:border-accent hover:text-accent transition">利湿通淋</button>
+                        <button data-effect="补益" class="filter-btn effect-filter px-3 py-1.5 text-sm rounded-full border border-gray-200 hover:border-accent hover:text-accent transition">补益</button>
+                        <button data-effect="杀虫消积" class="filter-btn effect-filter px-3 py-1.5 text-sm rounded-full border border-gray-200 hover:border-accent hover:text-accent transition">杀虫消积</button>
+                    </div>
+                </div>
+
+                <!-- 操作按钮 -->
+                <div class="flex items-center justify-between">
+                    <div class="text-sm text-gray-500">
+                        共 <span id="totalCount" class="font-semibold text-primary">0</span> 种植物，当前显示 <span id="visibleCount" class="font-semibold">0</span> 种
+                    </div>
+                    <button id="resetAll" class="text-sm text-gray-500 hover:text-danger flex items-center space-x-1 transition">
+                        <i class="fas fa-redo-alt"></i>
+                        <span>重置筛选</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 植物卡片网格 -->
+    <main class="container mx-auto px-4 py-6">
+        <div id="plantGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
+            <!-- 植物卡片将通过JS动态生成 -->
+        </div>
+
+        <!-- 无结果提示 -->
+        <div id="noResults" class="hidden text-center py-16">
+            <i class="fas fa-search text-6xl text-gray-300 mb-4"></i>
+            <p class="text-gray-500 text-lg">没有找到匹配的植物</p>
+            <p class="text-gray-400 text-sm mt-2">请尝试调整搜索关键词或筛选条件</p>
+        </div>
+    </main>
+
+    <!-- 详情弹窗 -->
+    <div id="detailModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden shadow-2xl">
+            <div class="relative">
+                <img id="modalImage" src="" alt="" class="w-full h-64 object-cover">
+                <button id="closeModal" class="absolute top-4 right-4 bg-white/90 hover:bg-white w-10 h-10 rounded-full flex items-center justify-center shadow-lg transition">
+                    <i class="fas fa-times text-gray-600"></i>
+                </button>
+                <button id="modalFavorite" class="absolute top-4 left-4 bg-white/90 hover:bg-white w-10 h-10 rounded-full flex items-center justify-center shadow-lg transition">
+                    <i class="far fa-bookmark text-gray-600"></i>
+                </button>
+                <div id="modalToxic" class="hidden absolute bottom-4 left-4 bg-danger text-white px-3 py-1 rounded-full text-sm font-medium">
+                    <i class="fas fa-exclamation-triangle mr-1"></i>有毒植物
+                </div>
+            </div>
+            <div class="p-6 overflow-y-auto max-h-[calc(90vh-16rem)]">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h2 id="modalName" class="text-2xl font-bold text-gray-800"></h2>
+                        <p id="modalLatin" class="text-gray-500 italic mt-1"></p>
+                    </div>
+                    <span id="modalLifeType" class="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm"></span>
+                </div>
+                
+                <div class="space-y-4">
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-500 mb-1">科属</h3>
+                        <p id="modalFamily" class="text-gray-800"></p>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-500 mb-1">辨识特征</h3>
+                        <p id="modalFeatures" class="text-gray-800 leading-relaxed"></p>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-500 mb-1">药用记载</h3>
+                        <p id="modalMedicinal" class="text-gray-800 leading-relaxed"></p>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-500 mb-1">功效分类</h3>
+                        <div id="modalEffects" class="flex flex-wrap gap-2 mt-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 收藏弹窗 -->
+    <div id="favoritesModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[80vh] overflow-hidden shadow-2xl">
+            <div class="bg-gradient-to-r from-primary to-secondary text-white p-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-bold flex items-center">
+                        <i class="fas fa-bookmark mr-2"></i>我的收藏
+                    </h2>
+                    <button id="closeFavorites" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="favoritesList" class="p-4 overflow-y-auto max-h-[calc(80vh-4rem)]">
+                <!-- 收藏列表将通过JS动态生成 -->
+            </div>
+            <div id="noFavorites" class="hidden text-center py-12">
+                <i class="far fa-bookmark text-5xl text-gray-300 mb-3"></i>
+                <p class="text-gray-500">暂无收藏</p>
+                <p class="text-gray-400 text-sm mt-1">点击植物卡片上的书签按钮添加收藏</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部声明 -->
+    <footer class="bg-gray-800 text-gray-400 py-6 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-sm">
+                <i class="fas fa-exclamation-circle text-yellow-500 mr-1"></i>
+                <strong>免责声明：</strong>本工具所有物种信息及药用记载均为教学参考，不构成任何医疗建议。
+            </p>
+            <p class="text-xs mt-2 text-gray-500">
+                东莞松山湖校园植物实习助手 · 华南地区校园植物识别教学工具
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        // ==================== 植物数据 ====================
+        // 东莞松山湖校园常见植物，共35种
+        const plants = [
+            {
+                id: 1,
+                name: "樟树",
+                latin: "Cinnamomum camphora",
+                family: "樟科 樟属",
+                lifeType: "乔木",
+                features: "常绿大乔木，树皮黄褐色纵裂。叶互生，卵形，离基三出脉，脉腋有腺窝。全株有樟脑香气。",
+                medicinal: "根、枝、叶可提取樟脑和樟油，有祛风散寒、理气活血之效。",
+                toxic: false,
+                effects: ["祛风除湿", "活血化瘀"],
+                image: "https://img2.baidu.com/it/u=164789067,3004095059&fm=26&fmt=auto"
+            },
+            {
+                id: 2,
+                name: "榕树",
+                latin: "Ficus microcarpa",
+                family: "桑科 榕属",
+                lifeType: "乔木",
+                features: "常绿大乔木，有气生根。叶革质，椭圆形，全缘。隐头花序，榕果成对腋生。",
+                medicinal: "气生根（榕须）可入药，清热解表、发汗透疹。叶可治跌打损伤。",
+                toxic: false,
+                effects: ["清热解毒", "活血化瘀"],
+                image: "https://img0.baidu.com/it/u=3690907000,1234567890&fm=26&fmt=auto"
+            },
+            {
+                id: 3,
+                name: "黄花风铃木",
+                latin: "Handroanthus chrysanthus",
+                family: "紫葳科 风铃木属",
+                lifeType: "乔木",
+                features: "落叶乔木，掌状复叶，小叶4-5枚。春季先花后叶，满树金黄色漏斗形花。",
+                medicinal: "树皮可药用，具有抗菌消炎功效。",
+                toxic: false,
+                effects: ["清热解毒"],
+                image: "https://img1.baidu.com/it/u=2847890671,1234567890&fm=26&fmt=auto"
+            },
+            {
+                id: 4,
+                name: "紫花风铃木",
+                latin: "Handroanthus impetiginosus",
+                family: "紫葳科 风铃木属",
+                lifeType: "乔木",
+                features: "落叶小乔木，掌状复叶对生，小叶5枚。花管状喇叭形，花冠紫红至玫瑰红。",
+                medicinal: "心材含拉帕醇，有抗菌、消炎和抗癌作用。",
+                toxic: false,
+                effects: ["清热解毒"],
+                image: "https://img2.baidu.com/it/u=1987654321,1234567890&fm=26&fmt=auto"
+            },
+            {
+                id: 5,
+                name: "美丽异木棉",
+                latin: "Ceiba speciosa",
+                family: "锦葵科 吉贝属",
+                lifeType: "乔木",
+                features: "落叶乔木，树干下部膨大，密生圆锥状皮刺。掌状复叶，花淡紫红色，中心白色。",
+                medicinal: "树皮可入药，有清热利湿功效。",
+                toxic: false,
+                effects: ["利湿通淋"],
+                image: "https://img0.baidu.com/it/u=1357924680,1234567890&fm=26&fmt=auto"
+            },
+            {
+                id: 6,
+                name: "荔枝",
+                latin: "Litchi chinensis",
+                family: "无患子科 荔枝属",
+                lifeType: "乔木",
+                features: "常绿乔木，树皮灰黑色。偶数羽状复叶，小叶2-3对，披针形。果熟时暗红色。",
+                medicinal: "果肉益气补血，核理气、散结、止痛。根消肿止痛。",
+                toxic: false,
+                effects: ["补益", "活血化瘀"],
+                image: "https://img1.baidu.com/it/u=2468013579,1234567890&fm=26&fmt=auto"
+            },
+            {
+                id: 7,
+                name: "人面子",
+                latin: "Dracontomelon duperreanum",
+                family: "漆树科 人面子属",
+                lifeType: "乔木",
+                features: "常绿大乔木，奇数羽状复叶，小叶互生，长圆形。核果扁球形，熟时黄色。",
+                medicinal: "果可健胃生津，叶可解毒敛疮。",
+                toxic: false,
+                effects: ["补益", "清热解毒"],
+                image: "https://img2.baidu.com/it/u=987654321,1234567890&fm=26&fmt=auto"
+            },
+            {
+                id: 8,
+                name: "朴树",
+                latin: "Celtis sinensis",
+                family: "榆科 朴属",
+                lifeType: "乔木",
+                features: "落叶乔木，树皮灰色平滑。叶互生，宽卵形，基部偏斜，三出脉。核果近球形。",
+                medicinal: "根皮治腰痛、漆疮。叶清热凉血。",
+                toxic: false,
+                effects: ["清热解毒", "止血收敛"],
+                image: "https://img0.baidu.com/it/u=1122334455,1234567890&fm=26&fmt=auto"
+            },
+            {
+                id: 9,
+                name: "秋枫",
+                latin: "Bischofia javanica",
+                family: "大戟科 秋枫属",
+                lifeType: "乔木",
+                features: "常绿或半常绿大乔木，三出复叶，小叶卵形，边缘有钝齿。圆锥花序。",
+                medicinal: "根、树皮祛风除湿，化瘀消积。叶治小儿疳积。",
+                toxic: false,
+                effects: ["祛风除湿", "活血化瘀"],
+                image: "https://img1.baidu.com/it/u=5544332211,1234567890&fm=26&fmt=auto"
+            },
+            {
+                id: 10,
+                name: "黄槿",
+                latin: "Hibiscus tiliaceus",
+                family: "锦葵科 木槿属",
+                lifeType: "乔木",
+                features: "常绿乔木，叶革质，近圆形，基部心形，全缘。花钟形，黄色，内面基部暗紫色。",
+                medicinal: "叶、树皮清热止咳，解毒消肿。",
+                toxic: false,
+                effects: ["清热解毒", "止血收敛"],
+                image: "https://img2.baidu.com/it/u=1357908642,1234567890&fm=26&fmt=auto"
+            },
+            {
+                id: 11,
+                name: "落羽杉",
+                latin: "Taxodium distichum",
+                family: "杉科 落羽杉属",
+                lifeType: "裸子植物",
+                features: "落叶大乔木，有膝状呼吸根。叶条形，扁平，羽状二列，冬季脱落。",
+                medicinal: "树皮可提取单宁，有收敛止血功效。",
+                toxic: false,
+                effects: ["止血收敛"],
+                image: "https://img0.baidu.com/it/u=2468135790,1234567890&fm=26&fmt=auto"
+            },
+            {
+                id: 12,
+                name: "罗汉松",
+                latin: "Podocarpus macrophyllus",
+                family: "罗汉松科 罗汉松属",
+                lifeType: "裸子植物",
+                features: "常绿乔木，叶螺旋状着生，条状披针形。种子卵圆形，熟时假种皮紫黑色。",
+                medicinal: "根皮活血止痛，杀虫。果治血虚面色萎黄。",
+                toxic: false,
+                effects: ["活血化瘀", "杀虫消积", "补益"],
+                image: "https://img1.baidu.com/it/u=9081726354,1234567890&fm=26&fmt=auto"
+            },
+            {
+                id: 13,
+                name: "龙柏",
+                latin: "Juniperus chinensis 'Kaizuka'",
+                family: "柏科 刺柏属",
+                lifeType: "裸子植物",
+                features: "常绿乔木，树冠圆柱状。叶二型，鳞叶为主，刺叶生于幼树。球果蓝黑色。",
+                medicinal: "枝叶祛风散寒，活血解毒。",
+                toxic: false,
+                effects: ["祛风除湿", "活血化瘀"],
+                image: "https://img2.baidu.com/it/u=123456789,987654321&fm=26&fmt=auto"
+            },
+            {
+                id: 14,
+                name: "龙船花",
+                latin: "Ixora chinensis",
+                family: "茜草科 龙船花属",
+                lifeType: "灌木",
+                features: "常绿灌木，叶对生，倒卵形。伞房花序顶生，花密集，红色或红黄色。",
+                medicinal: "根、茎、叶入药，散瘀止血，调经降压。",
+                toxic: false,
+                effects: ["活血化瘀", "止血收敛"],
+                image: "https://img0.baidu.com/it/u=987654321,123456789&fm=26&fmt=auto"
+            },
+            {
+                id: 15,
+                name: "朱槿（扶桑）",
+                latin: "Hibiscus rosa-sinensis",
+                family: "锦葵科 木槿属",
+                lifeType: "灌木",
+                features: "常绿灌木，叶阔卵形，边缘有粗齿。花大，单生叶腋，花冠漏斗形，通常红色。",
+                medicinal: "根、叶、花入药，清热利水，解毒消肿。",
+                toxic: false,
+                effects: ["清热解毒", "利湿通淋"],
+                image: "https://img1.baidu.com/it/u=111222333,444555666&fm=26&fmt=auto"
+            },
+            {
+                id: 16,
+                name: "变叶木",
+                latin: "Codiaeum variegatum",
+                family: "大戟科 变叶木属",
+                lifeType: "灌木",
+                features: "常绿灌木，叶形多样，色彩丰富，有黄、红、紫、绿等色或斑纹。",
+                medicinal: "叶可入药，有散瘀消肿功效。汁液有刺激性。",
+                toxic: true,
+                effects: ["活血化瘀"],
+                image: "https://img2.baidu.com/it/u=555666777,888999000&fm=26&fmt=auto"
+            },
+            {
+                id: 17,
+                name: "含笑花",
+                latin: "Michelia figo",
+                family: "木兰科 含笑属",
+                lifeType: "灌木",
+                features: "常绿灌木，芽、嫩枝、叶柄、花梗均被黄褐色绒毛。花直立，淡黄色，有香蕉香气。",
+                medicinal: "花可提取芳香油，也可入药，活血调经，润肤养颜。",
+                toxic: false,
+                effects: ["活血化瘀", "补益"],
+                image: "https://img0.baidu.com/it/u=121212121,343434343&fm=26&fmt=auto"
+            },
+            {
+                id: 18,
+                name: "红背桂",
+                latin: "Excoecaria cochinchinensis",
+                family: "大戟科 海漆属",
+                lifeType: "灌木",
+                features: "常绿灌木，叶对生，表面绿色，背面紫红色。花单性，雌雄异株。",
+                medicinal: "全株可药用，通经活络，止痛。乳汁有毒，可治牛皮癣。",
+                toxic: true,
+                effects: ["活血化瘀"],
+                image: "https://img1.baidu.com/it/u=565656565,787878787&fm=26&fmt=auto"
+            },
+            {
+                id: 19,
+                name: "双荚决明",
+                latin: "Senna bicapsularis",
+                family: "豆科 决明属",
+                lifeType: "灌木",
+                features: "直立灌木，偶数羽状复叶，小叶3-4对，倒卵形。花鲜黄色，荚果圆柱状。",
+                medicinal: "种子、叶入药，清肝明目，泻下导滞。",
+                toxic: false,
+                effects: ["清热解毒", "利湿通淋"],
+                image: "https://img2.baidu.com/it/u=909090909,121212121&fm=26&fmt=auto"
+            },
+            {
+                id: 20,
+                name: "叶子花（三角梅）",
+                latin: "Bougainvillea spectabilis",
+                family: "紫茉莉科 叶子花属",
+                lifeType: "灌木",
+                features: "藤状灌木，枝有刺。叶互生，卵形。花小，三枚大苞片叶状，紫红色。",
+                medicinal: "花可入药，调和气血，治白带、调经。",
+                toxic: false,
+                effects: ["活血化瘀"],
+                image: "https://img0.baidu.com/it/u=343434343,565656565&fm=26&fmt=auto"
+            },
+            {
+                id: 21,
+                name: "海金沙",
+                latin: "Lygodium japonicum",
+                family: "海金沙科 海金沙属",
+                lifeType: "蕨类",
+                features: "攀援蕨类，叶轴无限生长，羽片对生，二型。孢子囊穗生于羽片边缘。",
+                medicinal: "孢子及全草入药，清利湿热，通淋止痛。",
+                toxic: false,
+                effects: ["清热解毒", "利湿通淋"],
+                image: "https://img1.baidu.com/it/u=787878787,909090909&fm=26&fmt=auto"
+            },
+            {
+                id: 22,
+                name: "乌毛蕨",
+                latin: "Blechnum orientale",
+                family: "乌毛蕨科 乌毛蕨属",
+                lifeType: "蕨类",
+                features: "陆生蕨类，根状茎直立。叶簇生，一回羽状，羽片多数，线形。",
+                medicinal: "根茎（贯众）入药，清热解毒，止血，杀虫。有小毒。",
+                toxic: true,
+                effects: ["清热解毒", "止血收敛", "杀虫消积"],
+                image: "https://img2.baidu.com/it/u=232323232,454545454&fm=26&fmt=auto"
+            },
+            {
+                id: 23,
+                name: "散尾葵",
+                latin: "Dypsis lutescens",
+                family: "棕榈科 散尾葵属",
+                lifeType: "棕榈",
+                features: "丛生灌木至小乔木，茎干光滑黄绿色。叶羽状全裂，扩展而稍弯，羽片披针形。",
+                medicinal: "叶鞘纤维可入药，收敛止血。",
+                toxic: false,
+                effects: ["止血收敛"],
+                image: "https://img0.baidu.com/it/u=676767676,898989898&fm=26&fmt=auto"
+            },
+            {
+                id: 24,
+                name: "蒲葵",
+                latin: "Livistona chinensis",
+                family: "棕榈科 蒲葵属",
+                lifeType: "棕榈",
+                features: "乔木状，叶大，阔肾状扇形，掌状深裂至中部。叶柄长，两侧有倒刺。",
+                medicinal: "种子、根、叶入药，种子抗癌，根止痛，叶止血。",
+                toxic: false,
+                effects: ["止血收敛", "活血化瘀"],
+                image: "https://img1.baidu.com/it/u=111111111,222222222&fm=26&fmt=auto"
+            },
+            {
+                id: 25,
+                name: "叶下珠",
+                latin: "Phyllanthus urinaria",
+                family: "大戟科 叶下珠属",
+                lifeType: "草本",
+                features: "一年生草本，茎直立。叶互生，羽状复叶状排列。花小，蒴果生于叶下。",
+                medicinal: "全草入药，清热平肝，清肝明目，消疳止痢，利尿。",
+                toxic: false,
+                effects: ["清热解毒", "利湿通淋"],
+                image: "https://img2.baidu.com/it/u=333333333,444444444&fm=26&fmt=auto"
+            },
+            {
+                id: 26,
+                name: "飞扬草",
+                latin: "Euphorbia hirta",
+                family: "大戟科 大戟属",
+                lifeType: "草本",
+                features: "一年生草本，被硬毛，含白色乳汁。叶对生，卵形，中央常有紫斑。杯状聚伞花序。",
+                medicinal: "全草入药，清热解毒，利湿止痒，用于皮炎、湿疹、皮肤瘙痒。",
+                toxic: false,
+                effects: ["清热解毒", "利湿通淋"],
+                image: "https://img0.baidu.com/it/u=555555555,666666666&fm=26&fmt=auto"
+            },
+            {
+                id: 27,
+                name: "含羞草",
+                latin: "Mimosa pudica",
+                family: "豆科 含羞草属",
+                lifeType: "草本",
+                features: "多年生草本，二回羽状复叶，触之即闭合下垂。头状花序粉红色。",
+                medicinal: "全草入药，安神镇静，散瘀止痛，止血收敛。有小毒。",
+                toxic: true,
+                effects: ["安神", "活血化瘀", "止血收敛"],
+                image: "https://img1.baidu.com/it/u=777777777,888888888&fm=26&fmt=auto"
+            },
+            {
+                id: 28,
+                name: "鬼针草",
+                latin: "Bidens pilosa",
+                family: "菊科 鬼针草属",
+                lifeType: "草本",
+                features: "一年生草本，中部叶三出羽状分裂。头状花序，瘦果顶端有芒刺3-4枚。",
+                medicinal: "全草入药，清热解毒，散瘀消肿。用于感冒、咽喉肿痛、跌打损伤。",
+                toxic: false,
+                effects: ["清热解毒", "活血化瘀"],
+                image: "https://img2.baidu.com/it/u=999999999,101010101&fm=26&fmt=auto"
+            },
+            {
+                id: 29,
+                name: "车前草",
+                latin: "Plantago asiatica",
+                family: "车前科 车前属",
+                lifeType: "草本",
+                features: "多年生草本，叶基生，莲座状，卵形，弧形脉。穗状花序，蒴果盖裂。",
+                medicinal: "全草及种子入药，清热利尿，祛痰，凉血，解毒。",
+                toxic: false,
+                effects: ["清热解毒", "利湿通淋"],
+                image: "https://img0.baidu.com/it/u=121212121,232323232&fm=26&fmt=auto"
+            },
+            {
+                id: 30,
+                name: "鱼腥草",
+                latin: "Houttuynia cordata",
+                family: "三白草科 蕺菜属",
+                lifeType: "草本",
+                features: "多年生草本，有腥臭味。叶互生，心形，全缘。穗状花序，总苞片白色。",
+                medicinal: "全草入药，清热解毒，消痈排脓，利尿通淋。治肺痈要药。",
+                toxic: false,
+                effects: ["清热解毒", "利湿通淋"],
+                image: "https://img1.baidu.com/it/u=343434343,454545454&fm=26&fmt=auto"
+            },
+            {
+                id: 31,
+                name: "崩大碗（积雪草）",
+                latin: "Centella asiatica",
+                family: "伞形科 积雪草属",
+                lifeType: "草本",
+                features: "多年生草本，茎匍匐。叶肾形或马蹄形，边缘有钝齿。伞形花序。",
+                medicinal: "全草入药，清热利湿，解毒消肿。用于湿热黄疸、跌打损伤。",
+                toxic: false,
+                effects: ["清热解毒", "利湿通淋", "活血化瘀"],
+                image: "https://img2.baidu.com/it/u=565656565,676767676&fm=26&fmt=auto"
+            },
+            {
+                id: 32,
+                name: "狗牙根",
+                latin: "Cynodon dactylon",
+                family: "禾本科 狗牙根属",
+                lifeType: "草本",
+                features: "多年生草本，具根茎和匍匐茎。叶线形，穗状花序3-6枚指状排列。",
+                medicinal: "全草入药，祛风活络，凉血止血，解毒。用于风湿痹痛。",
+                toxic: false,
+                effects: ["祛风除湿", "止血收敛", "清热解毒"],
+                image: "https://img0.baidu.com/it/u=787878787,898989898&fm=26&fmt=auto"
+            },
+            {
+                id: 33,
+                name: "金银花",
+                latin: "Lonicera japonica",
+                family: "忍冬科 忍冬属",
+                lifeType: "藤本",
+                features: "半常绿藤本，叶对生，卵形。花成对腋生，初开白色后变黄色，芳香。",
+                medicinal: "花蕾及花入药，清热解毒，疏散风热。治痈肿疔疮、外感风热。",
+                toxic: false,
+                effects: ["清热解毒"],
+                image: "https://img1.baidu.com/it/u=909090909,111111111&fm=26&fmt=auto"
+            },
+            {
+                id: 34,
+                name: "使君子",
+                latin: "Quisqualis indica",
+                family: "使君子科 使君子属",
+                lifeType: "藤本",
+                features: "攀援灌木，叶对生，卵形。穗状花序，花初开白色后变红色，有香气。",
+                medicinal: "种子入药，杀虫消积。为驱蛔要药，治小儿疳积。",
+                toxic: false,
+                effects: ["杀虫消积"],
+                image: "https://img2.baidu.com/it/u=222222222,333333333&fm=26&fmt=auto"
+            },
+            {
+                id: 35,
+                name: "何首乌",
+                latin: "Polygonum multiflorum",
+                family: "蓼科 何首乌属",
+                lifeType: "藤本",
+                features: "多年生缠绕藤本，块根肥厚。叶卵形，托叶鞘筒状。圆锥花序。",
+                medicinal: "块根入药，制首乌补肝肾、益精血；生首乌解毒、消痈、截疟、润肠通便。",
+                toxic: false,
+                effects: ["补益", "清热解毒"],
+                image: "https://img0.baidu.com/it/u=444444444,555555555&fm=26&fmt=auto"
+            }
+        ];
+
+        // ==================== 全局变量 ====================
+        let selectedLifeTypes = new Set();
+        let selectedEffects = new Set();
+        let searchQuery = '';
+        let favorites = new Set(JSON.parse(localStorage.getItem('plantFavorites') || '[]'));
+        let currentPlantId = null;
+
+        // ==================== DOM 元素 ====================
+        const plantGrid = document.getElementById('plantGrid');
+        const searchInput = document.getElementById('searchInput');
+        const clearSearch = document.getElementById('clearSearch');
+        const resetAll = document.getElementById('resetAll');
+        const noResults = document.getElementById('noResults');
+        const totalCount = document.getElementById('totalCount');
+        const visibleCount = document.getElementById('visibleCount');
+        const favCount = document.getElementById('favCount');
+        const detailModal = document.getElementById('detailModal');
+        const closeModal = document.getElementById('closeModal');
+        const favoritesModal = document.getElementById('favoritesModal');
+        const showFavorites = document.getElementById('showFavorites');
+        const closeFavorites = document.getElementById('closeFavorites');
+
+        // ==================== 初始化 ====================
+        function init() {
+            totalCount.textContent = plants.length;
+            renderPlants();
+            updateFavCount();
+            bindEvents();
+        }
+
+        // ==================== 渲染植物卡片 ====================
+        function renderPlants() {
+            const filteredPlants = filterPlants();
+            visibleCount.textContent = filteredPlants.length;
+            
+            if (filteredPlants.length === 0) {
+                plantGrid.innerHTML = '';
+                noResults.classList.remove('hidden');
+                return;
+            }
+            
+            noResults.classList.add('hidden');
+            plantGrid.innerHTML = filteredPlants.map(plant => createPlantCard(plant)).join('');
+            
+            // 绑定卡片点击事件
+            plantGrid.querySelectorAll('.plant-card').forEach(card => {
+                card.addEventListener('click', (e) => {
+                    if (!e.target.closest('.fav-btn')) {
+                        openDetailModal(parseInt(card.dataset.id));
+                    }
+                });
+            });
+            
+            // 绑定收藏按钮事件
+            plantGrid.querySelectorAll('.fav-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleFavorite(parseInt(btn.dataset.id));
+                });
+            });
+        }
+
+        // ==================== 创建植物卡片 ====================
+        function createPlantCard(plant) {
+            const isFav = favorites.has(plant.id);
+            return `
+                <div class="plant-card card-hover bg-white rounded-xl overflow-hidden shadow-md cursor-pointer relative" data-id="${plant.id}">
+                    ${plant.toxic ? '<span class="absolute top-2 right-2 z-10 bg-danger text-white text-xs px-2 py-1 rounded-full font-medium shadow"><i class="fas fa-exclamation-triangle mr-1"></i>有毒</span>' : ''}
+                    <div class="relative h-40 overflow-hidden">
+                        <img src="${plant.image}" alt="${plant.name}" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/300x200?text=${plant.name}'">
+                        <button class="fav-btn absolute bottom-2 right-2 w-8 h-8 rounded-full ${isFav ? 'bg-primary text-white' : 'bg-white/90 text-gray-600'} flex items-center justify-center shadow transition hover:scale-110" data-id="${plant.id}">
+                            <i class="${isFav ? 'fas' : 'far'} fa-bookmark"></i>
+                        </button>
+                    </div>
+                    <div class="p-3">
+                        <div class="flex items-center justify-between mb-1">
+                            <h3 class="font-bold text-gray-800">${plant.name}</h3>
+                            <span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">${plant.lifeType}</span>
+                        </div>
+                        <p class="text-xs text-gray-500 italic truncate">${plant.latin}</p>
+                        <p class="text-xs text-gray-600 mt-1">${plant.family}</p>
+                        <p class="text-xs text-gray-500 mt-2 line-clamp-2">${plant.features}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==================== 筛选植物 ====================
+        function filterPlants() {
+            return plants.filter(plant => {
+                // 生活型筛选
+                if (selectedLifeTypes.size > 0 && !selectedLifeTypes.has(plant.lifeType)) {
+                    return false;
+                }
+                
+                // 功效筛选
+                if (selectedEffects.size > 0 && !plant.effects.some(e => selectedEffects.has(e))) {
+                    return false;
+                }
+                
+                // 搜索筛选
+                if (searchQuery) {
+                    const query = searchQuery.toLowerCase();
+                    const searchText = [
+                        plant.name,
+                        plant.latin,
+                        plant.family,
+                        plant.features,
+                        plant.medicinal,
+                        ...plant.effects
+                    ].join(' ').toLowerCase();
+                    
+                    if (!searchText.includes(query)) {
+                        return false;
+                    }
+                }
+                
+                return true;
+            });
+        }
+
+        // ==================== 打开详情弹窗 ====================
+        function openDetailModal(id) {
+            const plant = plants.find(p => p.id === id);
+            if (!plant) return;
+            
+            currentPlantId = id;
+            
+            document.getElementById('modalImage').src = plant.image;
+            document.getElementById('modalName').textContent = plant.name;
+            document.getElementById('modalLatin').textContent = plant.latin;
+            document.getElementById('modalFamily').textContent = plant.family;
+            document.getElementById('modalLifeType').textContent = plant.lifeType;
+            document.getElementById('modalFeatures').textContent = plant.features;
+            document.getElementById('modalMedicinal').textContent = plant.medicinal;
+            
+            // 有毒标识
+            document.getElementById('modalToxic').classList.toggle('hidden', !plant.toxic);
+            
+            // 收藏状态
+            const modalFav = document.getElementById('modalFavorite');
+            const isFav = favorites.has(id);
+            modalFav.innerHTML = `<i class="${isFav ? 'fas' : 'far'} fa-bookmark ${isFav ? 'text-primary' : 'text-gray-600'}"></i>`;
+            
+            // 功效标签
+            document.getElementById('modalEffects').innerHTML = plant.effects.map(e => 
+                `<span class="bg-accent/10 text-accent px-3 py-1 rounded-full text-sm">${e}</span>`
+            ).join('');
+            
+            detailModal.classList.remove('hidden');
+            detailModal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        // ==================== 关闭详情弹窗 ====================
+        function closeDetailModal() {
+            detailModal.classList.add('hidden');
+            detailModal.classList.remove('flex');
+            document.body.style.overflow = '';
+            currentPlantId = null;
+        }
+
+        // ==================== 切换收藏 ====================
+        function toggleFavorite(id) {
+            if (favorites.has(id)) {
+                favorites.delete(id);
+            } else {
+                favorites.add(id);
+            }
+            
+            localStorage.setItem('plantFavorites', JSON.stringify([...favorites]));
+            updateFavCount();
+            renderPlants();
+            
+            // 更新弹窗中的收藏按钮
+            if (currentPlantId === id) {
+                const modalFav = document.getElementById('modalFavorite');
+                const isFav = favorites.has(id);
+                modalFav.innerHTML = `<i class="${isFav ? 'fas' : 'far'} fa-bookmark ${isFav ? 'text-primary' : 'text-gray-600'}"></i>`;
+            }
+        }
+
+        // ==================== 更新收藏数量 ====================
+        function updateFavCount() {
+            favCount.textContent = favorites.size;
+        }
+
+        // ==================== 显示收藏列表 ====================
+        function showFavoritesList() {
+            const favoritesList = document.getElementById('favoritesList');
+            const noFavorites = document.getElementById('noFavorites');
+            
+            if (favorites.size === 0) {
+                favoritesList.innerHTML = '';
+                noFavorites.classList.remove('hidden');
+            } else {
+                noFavorites.classList.add('hidden');
+                const favPlants = plants.filter(p => favorites.has(p.id));
+                favoritesList.innerHTML = favPlants.map(plant => `
+                    <div class="flex items-center space-x-3 p-3 hover:bg-gray-50 rounded-lg cursor-pointer transition fav-item" data-id="${plant.id}">
+                        <img src="${plant.image}" alt="${plant.name}" class="w-14 h-14 rounded-lg object-cover" onerror="this.src='https://via.placeholder.com/100?text=${plant.name}'">
+                        <div class="flex-1 min-w-0">
+                            <h4 class="font-medium text-gray-800">${plant.name}</h4>
+                            <p class="text-xs text-gray-500 truncate">${plant.family}</p>
+                        </div>
+                        <button class="remove-fav text-gray-400 hover:text-danger p-2" data-id="${plant.id}">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `).join('');
+                
+                // 绑定点击事件
+                favoritesList.querySelectorAll('.fav-item').forEach(item => {
+                    item.addEventListener('click', (e) => {
+                        if (!e.target.closest('.remove-fav')) {
+                            closeFavoritesModal();
+                            openDetailModal(parseInt(item.dataset.id));
+                        }
+                    });
+                });
+                
+                favoritesList.querySelectorAll('.remove-fav').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        toggleFavorite(parseInt(btn.dataset.id));
+                        showFavoritesList();
+                    });
+                });
+            }
+            
+            favoritesModal.classList.remove('hidden');
+            favoritesModal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        // ==================== 关闭收藏弹窗 ====================
+        function closeFavoritesModal() {
+            favoritesModal.classList.add('hidden');
+            favoritesModal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        // ==================== 重置所有筛选 ====================
+        function resetFilters() {
+            selectedLifeTypes.clear();
+            selectedEffects.clear();
+            searchQuery = '';
+            searchInput.value = '';
+            clearSearch.classList.add('hidden');
+            
+            document.querySelectorAll('.life-filter, .effect-filter').forEach(btn => {
+                btn.classList.remove('bg-primary', 'text-white', 'border-primary');
+                btn.classList.remove('bg-accent', 'text-white', 'border-accent');
+            });
+            
+            renderPlants();
+        }
+
+        // ==================== 绑定事件 ====================
+        function bindEvents() {
+            // 搜索
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value.trim();
+                clearSearch.classList.toggle('hidden', !searchQuery);
+                renderPlants();
+            });
+            
+            clearSearch.addEventListener('click', () => {
+                searchInput.value = '';
+                searchQuery = '';
+                clearSearch.classList.add('hidden');
+                renderPlants();
+            });
+            
+            // 生活型筛选
+            document.querySelectorAll('.life-filter').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const type = btn.dataset.type;
+                    if (selectedLifeTypes.has(type)) {
+                        selectedLifeTypes.delete(type);
+                        btn.classList.remove('bg-primary', 'text-white', 'border-primary');
+                    } else {
+                        selectedLifeTypes.add(type);
+                        btn.classList.add('bg-primary', 'text-white', 'border-primary');
+                    }
+                    renderPlants();
+                });
+            });
+            
+            // 功效筛选
+            document.querySelectorAll('.effect-filter').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const effect = btn.dataset.effect;
+                    if (selectedEffects.has(effect)) {
+                        selectedEffects.delete(effect);
+                        btn.classList.remove('bg-accent', 'text-white', 'border-accent');
+                    } else {
+                        selectedEffects.add(effect);
+                        btn.classList.add('bg-accent', 'text-white', 'border-accent');
+                    }
+                    renderPlants();
+                });
+            });
+            
+            // 重置
+            resetAll.addEventListener('click', resetFilters);
+            
+            // 详情弹窗
+            closeModal.addEventListener('click', closeDetailModal);
+            document.getElementById('modalFavorite').addEventListener('click', () => {
+                if (currentPlantId) toggleFavorite(currentPlantId);
+            });
+            
+            detailModal.addEventListener('click', (e) => {
+                if (e.target === detailModal) closeDetailModal();
+            });
+            
+            // 收藏弹窗
+            showFavorites.addEventListener('click', showFavoritesList);
+            closeFavorites.addEventListener('click', closeFavoritesModal);
+            favoritesModal.addEventListener('click', (e) => {
+                if (e.target === favoritesModal) closeFavoritesModal();
+            });
+            
+            // ESC 关闭弹窗
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeDetailModal();
+                    closeFavoritesModal();
+                }
+            });
+        }
+
+        // 启动应用
+        init();
+    </script>
+</body>
+</html>
